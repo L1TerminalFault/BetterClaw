@@ -66,12 +66,12 @@ export const listOfStarterPrompts: StarterPrompt[] = [
 ];
 
 export const models = [
-  "minimax/minimax-m2.5:free",
   "openai/gpt-3.5-turbo-instruct",
   "meta-llama/llama-3-8b-instruct",
   "inclusionai/ling-2.6-1t:free",
   "tencent/hy3-preview:free",
   "inclusionai/ling-2.6-flash:free",
+  "minimax/minimax-m2.5:free",
   "openai/gpt-oss-120b:free",
   "openai/gpt-oss-20b:free",
   // "baidu/qianfan-ocr-fast:free",
