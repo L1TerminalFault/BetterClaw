@@ -13,7 +13,6 @@ export async function POST(req: Request) {
   const result = await streamText({
     model: openrouter("openai/gpt-oss-20b:free"),
     messages,
-    maxOutputTokens: 2048,
     onFinish({ text }) {
       console.log("Generated text:", text);
     },
