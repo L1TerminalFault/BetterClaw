@@ -71,6 +71,8 @@ export const models = [
   "inclusionai/ling-2.6-1t:free",
   "tencent/hy3-preview:free",
   "inclusionai/ling-2.6-flash:free",
+  "openai/gpt-oss-120b:free",
+  "openai/gpt-oss-20b:free",
   // "baidu/qianfan-ocr-fast:free",
   // "google/gemma-4-26b-a4b-it:free",
   // "google/gemma-4-31b-it:free",
