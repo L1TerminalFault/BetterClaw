@@ -71,7 +71,7 @@ export const models = [
   "inclusionai/ling-2.6-1t:free",
   "tencent/hy3-preview:free",
   "inclusionai/ling-2.6-flash:free",
-  "minimax/minimax-m2.5:free",
+  "minimax/minimax-m2.5",
   "openai/gpt-oss-120b:free",
   "openai/gpt-oss-20b:free",
   // "baidu/qianfan-ocr-fast:free",
