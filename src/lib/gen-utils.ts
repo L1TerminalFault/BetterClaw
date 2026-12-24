@@ -66,6 +66,7 @@ export const listOfStarterPrompts: StarterPrompt[] = [
 ];
 
 export const models = [
+  "minimax/minimax-m2.5:free",
   "openai/gpt-3.5-turbo-instruct",
   "meta-llama/llama-3-8b-instruct",
   "inclusionai/ling-2.6-1t:free",
@@ -78,7 +79,6 @@ export const models = [
   // "google/gemma-4-31b-it:free",
   // "nvidia/nemotron-3-super-120b-a12b:free",
   // "nvidia/llama-nemotron-embed-vl-1b-v2:free",
-  "minimax/minimax-m2.5:free",
   "liquid/lfm-2.5-1.2b-thinking:free",
   "liquid/lfm-2.5-1.2b-instruct:free",
   "nvidia/nemotron-3-nano-30b-a3b:free",
