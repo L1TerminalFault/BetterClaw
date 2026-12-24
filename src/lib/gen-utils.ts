@@ -73,7 +73,7 @@ export const models = [
   "inclusionai/ling-2.6-flash:free",
   // "baidu/qianfan-ocr-fast:free",
   // "google/gemma-4-26b-a4b-it:free",
-  "google/gemma-4-31b-it:free",
+  // "google/gemma-4-31b-it:free",
   "nvidia/nemotron-3-super-120b-a12b:free",
   "nvidia/llama-nemotron-embed-vl-1b-v2:free",
   "minimax/minimax-m2.5:free",
