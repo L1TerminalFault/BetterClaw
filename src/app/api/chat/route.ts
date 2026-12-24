@@ -13,6 +13,7 @@ export async function POST(req: Request) {
   const result = await streamText({
     model: openrouter(models[5]) as any,
     messages,
+    maxOutputTokens: 2048,
     onFinish({text}) {
       console.log("text: ", text)
     }
