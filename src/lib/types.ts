@@ -1,11 +1,12 @@
-import { Message } from "ai";
-import { IconType } from "react-icons";
+import type { UIMessage } from "ai";
+import type { IconType } from "react-icons";
 
 export type Session = {
   id: string;
   title: string;
-  messages: Message[];
-  createdAt: number | undefined;
+  messages: UIMessage[];
+  createdAt: number;
+  model?: string;
 };
 
 export type StarterPrompt = {
@@ -19,10 +20,26 @@ export type RemoteSession = {
   id: string;
   clerkId: string;
   title: string;
-  createdAt: number;
+  createdAt: number | Date;
+  model?: string;
 };
 
-export type RemoteMessage = Message & {
+export type StoredMessage = {
+  id: string;
   clerkId: string;
   sessionId: string;
+  role: UIMessage["role"];
+  content: string;
+  parts?: UIMessage["parts"];
+  createdAt: Date | string | number;
+};
+
+export type RemoteMessagePayload = {
+  id: string;
+  role: UIMessage["role"];
+  content: string;
+  parts?: UIMessage["parts"];
+  createdAt?: Date | string | number;
+  sessionId?: string;
+  clerkId?: string;
 };
