@@ -1,25 +1,52 @@
-"use client"
+"use client";
 
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { GiCrabClaw } from "react-icons/gi";
 import { useState, useEffect } from "react";
 
 export default function Home() {
   const [animate, setAnimate] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
-    setAnimate(true)
-    const redirectTimeout = setTimeout(() => redirect("/onboard"), 3000);
+    const animFrame = requestAnimationFrame(() => setAnimate(true));
+    const redirectTimeout = setTimeout(() => {
+      router.replace("/onboard");
+    }, 2500);
 
-    return () => clearTimeout(redirectTimeout);
-  }, [])
+    return () => {
+      cancelAnimationFrame(animFrame);
+      clearTimeout(redirectTimeout);
+    };
+  }, [router]);
 
   return (
-    <div className={`transition-all w-full h-full gap-6 flex bg-white/0 items-center justify-center`}>
-    <div className={`${animate ? "scale-100 opacity-100" : "scale-200 opacity-0"} duration-1500 transition-all flex gap-6 items-center justify-center`}>
-      <GiCrabClaw className={`${animate ? "text-orange-700" : "text-orange-500"} delay-2000 duration-1000 transition-all icon size-30`} />
-      <div className={`${animate ? "max-w-100" : "max-w-0"} overflow-hidden delay-1000 duration-1000 transition-all whole-text text-gray-400 text-6xl`}>Better<span className={`${animate ? "text-orange-600" : ""} delay-2000 duration-700 span-text transition-all`}>Claw</span></div>
+    <div className="transition-all w-full h-full gap-6 flex bg-white/0 items-center justify-center">
+      <div
+        className={`${
+          animate ? "scale-100 opacity-100" : "scale-110 opacity-0"
+        } duration-1000 transition-all flex gap-6 items-center justify-center`}
+      >
+        <GiCrabClaw
+          className={`${
+            animate ? "text-orange-700" : "text-orange-500"
+          } delay-700 duration-700 transition-all size-24 sm:size-30`}
+        />
+        <div
+          className={`${
+            animate ? "max-w-100" : "max-w-0"
+          } overflow-hidden delay-500 duration-700 transition-all text-gray-400 text-5xl sm:text-6xl`}
+        >
+          Better
+          <span
+            className={`${
+              animate ? "text-orange-600" : ""
+            } delay-1000 duration-500 transition-all`}
+          >
+            Claw
+          </span>
+        </div>
       </div>
     </div>
-  )
+  );
 }

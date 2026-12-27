@@ -1,60 +1,81 @@
 import mongoose from "mongoose";
 
-import { RemoteSession, RemoteMessage } from "@/lib/types";
+import type { RemoteSession, StoredMessage } from "@/lib/types";
 
-const MONGODB_URI = process.env.MONGODB_URI || "";
-
-let cached = (global as any).mongoose;
-
-if (!cached) {
-  cached = (global as any).mongoose = {
-    conn: null,
-    promise: null,
-  };
+declare global {
+  var mongooseCache:
+    | {
+        conn: typeof mongoose | null;
+        promise: Promise<typeof mongoose> | null;
+      }
+    | undefined;
 }
 
+const cached =
+  globalThis.mongooseCache ??
+  (globalThis.mongooseCache = {
+    conn: null,
+    promise: null,
+  });
+
 export async function dbConnect() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error("MONGODB_URI environment variable is not configured");
+  }
+
   if (cached.conn) {
     return cached.conn;
   }
 
   if (!cached.promise) {
-    const opts = {
+    cached.promise = mongoose.connect(uri, {
       bufferCommands: false,
-    };
-
-    cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {
-      return mongoose;
     });
   }
 
   try {
     cached.conn = await cached.promise;
-  } catch (e) {
+  } catch (err) {
     cached.promise = null;
-    throw e;
+    throw err;
   }
+
   return cached.conn;
 }
 
-// PERF: Previous connection method
-// await (async () => {
-//   await mongoose.connect(MONGODB_URI);
-//   console.log("MongoDB connected");
-// })();
+const sessionSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, unique: true },
+    clerkId: { type: String, required: true, index: true },
+    title: { type: String, default: "New Chat" },
+    model: { type: String },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { versionKey: false },
+);
 
-const sessionSchema = new mongoose.Schema({
-  id: String,
-  clerkId: String,
-  title: String,
-});
+sessionSchema.index({ clerkId: 1, createdAt: -1 });
 
-const messageSchema = new mongoose.Schema({
-  sessionId: String,
-  createdAt: Date || null,
-  content: String,
-  role: String,
-});
+const messageSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    sessionId: { type: String, required: true, index: true },
+    clerkId: { type: String, required: true, index: true },
+    role: {
+      type: String,
+      enum: ["user", "assistant", "system"],
+      required: true,
+    },
+    content: { type: String, default: "" },
+    parts: { type: mongoose.Schema.Types.Mixed, default: undefined },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { versionKey: false },
+);
+
+messageSchema.index({ clerkId: 1, sessionId: 1, createdAt: 1 });
+messageSchema.index({ sessionId: 1, id: 1 }, { unique: true });
 
 export const Message =
   mongoose.models.Message || mongoose.model("Message", messageSchema);
@@ -63,39 +84,88 @@ export const Session =
   mongoose.models.Session || mongoose.model("Session", sessionSchema);
 
 export const addMessage = async ({
+  id,
   sessionId,
-  createdAt = new Date(Date.now()),
+  clerkId,
+  createdAt,
   content,
+  parts,
   role,
-}: RemoteMessage) => {
-  const messageObj = new Message({ sessionId, createdAt, content, role });
+}: StoredMessage) => {
+  const sessionDate = createdAt ? new Date(createdAt) : new Date();
+  const messageObj = new Message({
+    id,
+    sessionId,
+    clerkId,
+    createdAt: Number.isNaN(sessionDate.getTime()) ? new Date() : sessionDate,
+    content,
+    parts,
+    role,
+  });
   await messageObj.save();
+  return messageObj;
 };
 
 export const addSession = async ({
   id,
   clerkId,
   title,
-  createdAt = Date.now(),
-}: RemoteSession) => {
-  const sessionObj = new Session({ id, clerkId, title, createdAt });
-  await sessionObj.save();
+  model,
+  createdAt,
+}: Omit<RemoteSession, "createdAt"> & {
+  createdAt?: number | Date | string | null;
+}) => {
+  const parsedDate = createdAt ? new Date(createdAt) : new Date();
+  const validDate = Number.isNaN(parsedDate.getTime())
+    ? new Date()
+    : parsedDate;
+
+  const sessionObj = await Session.findOneAndUpdate(
+    { id },
+    {
+      $setOnInsert: {
+        id,
+        clerkId,
+        title: title?.trim() || "New Chat",
+        ...(model ? { model } : {}),
+        createdAt: validDate,
+      },
+    },
+    { upsert: true, returnDocument: "after", lean: true },
+  );
+
+  return sessionObj;
 };
 
-export const deleteSession = async (sessionId: string) => {
-  await Session.findOneAndDelete({ id: sessionId });
+export const renameSession = async (
+  sessionId: string,
+  clerkId: string,
+  updates: { title?: string; model?: string },
+) => {
+  const setFields: Record<string, string> = {};
+  if (typeof updates.title === "string") {
+    setFields.title = updates.title.trim() || "New Chat";
+  }
+  if (typeof updates.model === "string" && updates.model.trim()) {
+    setFields.model = updates.model.trim();
+  }
+
+  return Session.findOneAndUpdate(
+    { id: sessionId, clerkId },
+    { $set: setFields },
+    { returnDocument: "after", lean: true },
+  );
 };
 
-// export const addMessage = async ({
-//   connectionString,
-//   title,
-//   message,
-//   time,
-// }) => {
-//   const messageObj = new Message({ connectionString, title, message, time });
-//   await messageObj.save();
-// };
-//
-// export const addSession = async ({
-//
-// })
+export const deleteSession = async (sessionId: string, clerkId: string) => {
+  const deleted = await Session.findOneAndDelete({
+    id: sessionId,
+    clerkId,
+  }).lean();
+
+  if (deleted) {
+    await Message.deleteMany({ sessionId });
+  }
+
+  return deleted;
+};
